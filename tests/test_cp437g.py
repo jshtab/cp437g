@@ -1,5 +1,6 @@
 import io
 import unittest
+import codecs
 
 MINECRAFT_CODECS = ['minecraft']
 MINECRAFT_ENCODED = bytes(range(0,128))
@@ -29,8 +30,12 @@ def zip_codec_characters():
         for encoded, decoded in zip(CP437_ENCODED, CP437_DECODED):
             yield codec, encoded, decoded
 
-def setUpModule():
+def get_library():
     import cp437g
+    return cp437g
+
+def setUpModule():
+    get_library()
 
 class BytesTest(unittest.TestCase):
     def test_solo_encode(self):
@@ -70,3 +75,19 @@ class StreamsTest(unittest.TestCase):
                 decoded_stream.write(decoded)
                 decoded_stream.flush()
                 self.assertEqual(encoded_stream.getvalue(), encoded)
+
+class CodecNameTest(unittest.TestCase):
+    def test_ignores_invalid_names(self):
+        with self.assertRaises(LookupError):
+            codecs.lookup("TEST_CP437G_INVALID_CODEC_NAME")
+
+    def test_lookups(self):
+        library = get_library()
+        full_codec = library.cp437g
+        half_codec = library.minecraft
+        for codec in CP437_CODECS:
+            with self.subTest(codec=codec):
+                self.assertEqual(codecs.lookup(codec), full_codec)
+        for codec in MINECRAFT_CODECS:
+            with self.subTest(codec=codec):
+                self.assertEqual(codecs.lookup(codec), half_codec)
