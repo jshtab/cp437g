@@ -91,3 +91,18 @@ class CodecNameTest(unittest.TestCase):
         for codec in MINECRAFT_CODECS:
             with self.subTest(codec=codec):
                 self.assertEqual(codecs.lookup(codec), half_codec)
+
+
+def all_invalid_characters(valid_chars):
+    valid_set = set(map(ord,valid_chars))
+    return (chr(code_point) for code_point in range(0x110000)
+            if 0xD800 >= code_point and code_point <= 0xDFFF and code_point not in valid_set)
+
+
+class EncodeErrorTest(unittest.TestCase):
+    def test_replace_errors(self):
+        for codec, encoded, decoded in zip_codecs():
+            invalid_characters = "".join(all_invalid_characters(decoded))
+            expected_encode = b'?' * len(invalid_characters)
+            with self.subTest(codec=codec):
+                self.assertEqual(invalid_characters.encode(codec, 'replace'), expected_encode)
